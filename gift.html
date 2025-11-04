@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>一份神秘礼物 🎁</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      background: linear-gradient(135deg, #ff9a9e 0%, #fad0c4 100%);
+      font-family: "Microsoft YaHei", "PingFang SC", sans-serif;
+      overflow: hidden;
+      height: 100vh;
+      position: relative;
+    }
+
+    .modal {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      width: 90%;
+      max-width: 400px;
+      background: white;
+      border-radius: 16px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+      padding: 24px;
+      text-align: center;
+      z-index: 1000;
+      backdrop-filter: blur(5px);
+    }
+
+    .modal-title {
+      font-size: 18px;
+      font-weight: bold;
+      margin-bottom: 12px;
+      color: #333;
+    }
+
+    .modal-message {
+      color: #666;
+      margin-bottom: 20px;
+      line-height: 1.6;
+      font-size: 15px;
+    }
+
+    .btn {
+      background-color: #ff6f61;
+      color: white;
+      border: none;
+      padding: 12px 24px;
+      border-radius: 50px;
+      cursor: pointer;
+      font-size: 16px;
+      font-weight: bold;
+      transition: all 0.2s ease;
+      outline: none;
+    }
+
+    .btn:hover {
+      background-color: #ff523b;
+      transform: scale(1.03);
+    }
+
+    /* 🌸 关键修改：让弹窗动画更柔和 */
+    .message-box {
+      position: absolute;
+      /* 背景由 JS 设置，这里不写死 */
+      border-radius: 12px;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+      padding: 12px 16px;
+      max-width: 200px;
+      min-width: 140px;
+      font-size: 15px;
+      color: #333;
+      opacity: 0;
+      /* 初始：稍微下移 + 轻微缩小 */
+      transform: translateY(30px) scale(0.85);
+      /* 更长、更平滑的过渡 */
+      transition: 
+        opacity 0.75s ease-out,
+        transform 0.75s cubic-bezier(0.22, 0.61, 0.36, 1);
+      user-select: none;
+      z-index: 900;
+      word-wrap: break-word;
+    }
+
+    .message-box.show {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+    }
+
+    #closeAllBtn {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      background-color: rgba(255, 100, 100, 0.85);
+      color: white;
+      border: none;
+      width: 50px;
+      height: 50px;
+      border-radius: 50%;
+      font-size: 18px;
+      font-weight: bold;
+      cursor: pointer;
+      z-index: 2000;
+      display: none;
+      backdrop-filter: blur(4px);
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.25);
+    }
+
+    #closeAllBtn:hover {
+      background-color: rgba(255, 60, 60, 0.95);
+      transform: scale(1.1);
+    }
+
+    @media (max-width: 480px) {
+      .modal {
+        width: 95%;
+        padding: 20px;
+      }
+      .btn {
+        padding: 10px 20px;
+        font-size: 15px;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <div id="initialModal" class="modal">
+    <div class="modal-title">🎁 一份神秘礼物</div>
+    <div class="modal-message">你有一份特别的惊喜，确定要打开吗？</div>
+    <button id="confirmBtn" class="btn">确定</button>
+  </div>
+
+  <div id="messagesContainer"></div>
+  <button id="closeAllBtn">✕</button>
+
+  <audio id="dingAudio" preload="auto">
+    <source src="https://cdn.pixabay.com/download/audio/2022/03/15/audio_5c5a5a9d5b.mp3?filename=notification-sound-127173.mp3" type="audio/mpeg">
+  </audio>
+  <audio id="bgMusic" loop preload="none">
+    <source src="https://sf5-hl-cdn-tos.douyinstatic.com/obj/ies-music/7499771397531503370.mp3" type="audio/mpeg">
+  </audio>
+
+  <script>
+    const messages = [
+      "别太累啦，偶尔偷懒也好",
+      "保持好心情",
+      "你超棒的",
+      "我喜欢你",
+      "梦想成真",
+      "早点休息",
+      "我想你了",
+      "记得吃水果",
+      "每天都要元气满满",
+      "天冷了，多穿衣服",
+      "珍惜每一刻",
+      "你真的很漂亮",
+      "你是最美腻的",
+      "今天也要开心呀",
+      "世界因你而美好",
+      "慢慢来，一切都来得及",
+      "你值得被爱",
+      "今天的你也很努力",
+      "愿你被温柔以待",
+      "生活很苦，但你可以很甜"
+    ];
+
+    // ✨ 替换为你要的三种淡雅颜色：奶油黄 / 天蓝 / 淡粉
+    const colors = [
+      "#fff9e6", // 奶油黄
+      "#e6f2ff", // 天蓝色
+      "#ffe6f0"  // 淡粉色
+    ];
+
+    const icons = ["❤️", "💖"];
+
+    const container = document.getElementById("messagesContainer");
+    const modal = document.getElementById("initialModal");
+    const confirmBtn = document.getElementById("confirmBtn");
+    const closeAllBtn = document.getElementById("closeAllBtn");
+    const dingAudio = document.getElementById("dingAudio");
+    const bgMusic = document.getElementById("bgMusic");
+
+    let isSpawning = false;
+    const maxMessages = 300;
+
+    confirmBtn.addEventListener("click", () => {
+      dingAudio.currentTime = 0;
+      dingAudio.play().catch(e => console.log("音效播放被阻止:", e));
+
+      bgMusic.volume = 0.4;
+      bgMusic.play().catch(e => console.log("背景音乐需手动播放:", e));
+
+      modal.style.display = "none";
+      closeAllBtn.style.display = "block";
+
+      if (!isSpawning) {
+        isSpawning = true;
+        const spawnInterval = setInterval(() => {
+          if (container.children.length >= maxMessages) {
+            clearInterval(spawnInterval);
+            return;
+          }
+          createMessage();
+        }, 250);
+      }
+    });
+
+    closeAllBtn.addEventListener("click", () => {
+      while (container.firstChild) {
+        container.removeChild(container.firstChild);
+      }
+    });
+
+    function createMessage() {
+      const msg = document.createElement("div");
+      msg.className = "message-box";
+
+      const randomColor = colors[Math.floor(Math.random() * colors.length)];
+      msg.style.backgroundColor = randomColor;
+
+      const icon = icons[Math.floor(Math.random() * icons.length)];
+      const text = messages[Math.floor(Math.random() * messages.length)];
+
+      msg.innerHTML = `<strong>${icon} 温馨提示</strong><br>${text}`;
+
+      const boxWidth = 180;
+      const boxHeight = 90;
+      const x = Math.random() * (window.innerWidth - boxWidth);
+      const y = Math.random() * (window.innerHeight - boxHeight);
+
+      msg.style.left = `${x}px`;
+      msg.style.top = `${y}px`;
+
+      container.appendChild(msg);
+
+      // 确保动画能正确触发（强制重排后加类）
+      void msg.offsetWidth; // 触发 reflow
+      requestAnimationFrame(() => {
+        msg.classList.add("show");
+      });
+    }
+
+    document.body.addEventListener('touchstart', () => {}, { passive: true });
+  </script>
+
+</body>
+</html>
